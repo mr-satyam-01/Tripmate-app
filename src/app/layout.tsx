@@ -25,7 +25,7 @@ export default function RootLayout({
       <body className={inter.className}>
         {/* Google Analytics 4 Setup */}
         <Script
-          src="https://www.googletagmanager.com/gtag/js?id=G-P2YJL2W2PN"
+          src="https://www.googletagmanager.com/gtag/js?id=G-82QT290B8X"
           strategy="afterInteractive"
         />
         <Script id="google-analytics" strategy="afterInteractive">
@@ -33,7 +33,7 @@ export default function RootLayout({
             window.dataLayer = window.dataLayer || [];
             function gtag(){dataLayer.push(arguments);}
             gtag('js', new Date());
-            gtag('config', 'G-P2YJL2W2PN');
+            gtag('config', 'G-82QT290B8X');
           `}
         </Script>
 

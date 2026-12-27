@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { LocalFriends, type Local } from '@/components/people/LocalFriends'
 import { createClient } from '@/lib/supabase/server'
 import { requireUserId } from '@/lib/auth'
+import { commonInterests } from '@/lib/interests'
 
 // Returning within 30 seconds is instant. Actions that change this page clear it sooner.
 export const unstable_dynamicStaleTime = 30
@@ -11,7 +12,7 @@ export default async function LocalFriendsPage() {
   const supabase = await createClient()
 
   const [me, sent] = await Promise.all([
-    supabase.from('users').select('location').eq('id', userId).maybeSingle(),
+    supabase.from('users').select('location, interests').eq('id', userId).maybeSingle(),
     supabase.from('connections').select('receiver_id').eq('sender_id', userId),
   ])
   const city = me.data?.location
@@ -24,7 +25,11 @@ export default async function LocalFriendsPage() {
       .eq('location', city)
       .neq('id', userId)
     const asked = new Set(sent.data?.map((c) => c.receiver_id))
-    people = (data ?? []).filter((p) => !asked.has(p.id))
+    // Most interests in common first
+    people = (data ?? [])
+      .filter((p) => !asked.has(p.id))
+      .map((p) => ({ ...p, shared: commonInterests(me.data?.interests, p.interests) }))
+      .sort((a, b) => b.shared.length - a.shared.length)
   }
 
   return (

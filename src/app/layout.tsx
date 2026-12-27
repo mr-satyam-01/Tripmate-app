@@ -1,11 +1,10 @@
-import type { Metadata } from 'next'
-import { Inter } from 'next/font/google'
+import type { Metadata, Viewport } from 'next'
+import { Figtree, Gabarito } from 'next/font/google'
 import Script from 'next/script'
 import './globals.css'
-import { Navbar } from '@/components/layout/Navbar'
-import { MobileNav } from '@/components/layout/MobileNav'
 
-const inter = Inter({ subsets: ['latin'] })
+const heading = Gabarito({ subsets: ['latin'], variable: '--font-heading' })
+const body = Figtree({ subsets: ['latin'], variable: '--font-body' })
 
 export const metadata: Metadata = {
   title: 'TripMate | Find your perfect travel companion',
@@ -15,20 +14,27 @@ export const metadata: Metadata = {
   }
 }
 
+export const viewport: Viewport = {
+  themeColor: '#ffffff',
+  viewportFit: 'cover',
+}
+
 export default function RootLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
   return (
-    <html lang="en">
-      <body className={inter.className}>
-        {/* Google Analytics 4 Setup */}
+    <html lang="en" className={`${heading.variable} ${body.variable}`}>
+      <body>
+        {children}
+
+        {/* Google Analytics 4. Loaded once the page is idle so it never competes with the app. */}
         <Script
           src="https://www.googletagmanager.com/gtag/js?id=G-82QT290B8X"
-          strategy="afterInteractive"
+          strategy="lazyOnload"
         />
-        <Script id="google-analytics" strategy="afterInteractive">
+        <Script id="google-analytics" strategy="lazyOnload">
           {`
             window.dataLayer = window.dataLayer || [];
             function gtag(){dataLayer.push(arguments);}
@@ -36,14 +42,7 @@ export default function RootLayout({
             gtag('config', 'G-82QT290B8X');
           `}
         </Script>
-
-        <Navbar />
-        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24 sm:pb-8">
-          {children}
-        </main>
-        <MobileNav />
       </body>
     </html>
   )
 }
-

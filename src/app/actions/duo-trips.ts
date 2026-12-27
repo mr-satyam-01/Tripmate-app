@@ -1,5 +1,6 @@
 'use server'
 
+import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 
 export async function requestToJoinDuoTrip(tripId: string) {
@@ -56,6 +57,7 @@ export async function requestToJoinDuoTrip(tripId: string) {
           .eq('id', existingRequest.id)
         
         if (error) return { success: false, error: error.message }
+        revalidatePath('/explore')
         return { success: true }
       }
     }
@@ -72,6 +74,7 @@ export async function requestToJoinDuoTrip(tripId: string) {
       return { success: false, error: error.message }
     }
 
+    revalidatePath('/explore')
     return { success: true }
   } catch (err: any) {
     return { success: false, error: err.message || 'An error occurred' }
@@ -144,6 +147,7 @@ export async function acceptJoinRequest(requestId: string, tripId: string, reque
       if (connectionError) throw connectionError
     }
 
+    revalidatePath('/my-trips')
     return { success: true }
   } catch (err: any) {
     return { success: false, error: err.message || 'An error occurred' }
@@ -179,6 +183,7 @@ export async function rejectJoinRequest(requestId: string, isGroup: boolean = fa
 
     if (error) throw error
 
+    revalidatePath('/my-trips')
     return { success: true }
   } catch (err: any) {
     return { success: false, error: err.message || 'An error occurred' }
@@ -224,6 +229,7 @@ export async function removeParticipant(requestId: string, tripId: string, reque
         .or(`and(sender_id.eq.${user.id},receiver_id.eq.${requesterId}),and(sender_id.eq.${requesterId},receiver_id.eq.${user.id})`)
     }
 
+    revalidatePath('/my-trips')
     return { success: true }
   } catch (err: any) {
     return { success: false, error: err.message || 'An error occurred' }

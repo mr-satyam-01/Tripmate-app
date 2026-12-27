@@ -2,6 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
+import type { TripInput } from '@/components/trips/TripForm'
 
 export async function updateTrip(tripId: string, isGroupTable: boolean, data: any) {
   const supabase = await createClient()
@@ -120,5 +121,38 @@ export async function deleteTrip(tripId: string, isGroupTable: boolean) {
   revalidatePath('/explore')
   revalidatePath('/group-trips')
 
+  return { success: true }
+}
+
+export async function createTrip(data: TripInput) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+
+  if (!user) {
+    return { error: 'Not authenticated' }
+  }
+
+  const { error } = await supabase.from('trips').insert({
+    user_id: user.id,
+    destination: data.destination,
+    start_date: data.start_date,
+    end_date: data.end_date,
+    budget: data.budget,
+    description: data.description,
+    trip_type: data.trip_type,
+    gender_preference: data.gender_preference,
+    age_min: data.age_min,
+    age_max: data.age_max,
+    preferred_interests: data.preferred_interests,
+    travel_style: data.travel_style,
+    max_members: data.max_members,
+  })
+
+  if (error) {
+    console.error('Error creating trip:', error)
+    return { error: error.message }
+  }
+
+  revalidatePath('/my-trips')
   return { success: true }
 }

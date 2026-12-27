@@ -24,6 +24,6 @@ export async function sendConnectionRequest(receiverId: string) {
     return { error: error.message }
   }
 
-  revalidatePath('/explore')
+  revalidatePath('/local-friends')
   return { success: true }
 }

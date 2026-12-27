@@ -42,8 +42,6 @@ export async function requestToJoinTrip(tripId: string) {
       return { success: false, error: 'Unauthorized' }
     }
 
-    console.log('--- JOIN REQUEST DEBUG ---')
-    console.log('Received tripId in action:', tripId)
 
     // Fetch the trip from unified trips table
     const { data: trip } = await supabase
@@ -52,7 +50,6 @@ export async function requestToJoinTrip(tripId: string) {
       .eq('id', tripId)
       .single()
 
-    console.log('Database check in trips table for ID:', tripId, 'Found:', trip?.id)
 
     if (!trip) {
       console.error('Trip not found in trips table for ID:', tripId)

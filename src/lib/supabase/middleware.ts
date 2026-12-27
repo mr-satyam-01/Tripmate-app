@@ -31,27 +31,25 @@ export async function updateSession(request: NextRequest) {
     },
   })
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  // Refreshes an expired session, then verifies the token locally instead of
+  // calling Supabase on every navigation.
+  const { data } = await supabase.auth.getClaims()
+  const isSignedIn = Boolean(data?.claims)
 
-  const isAuthRoute = request.nextUrl.pathname.startsWith('/login') || request.nextUrl.pathname.startsWith('/signup')
-  
-  if (
-    !user &&
-    !isAuthRoute &&
-    request.nextUrl.pathname !== '/'
-  ) {
+  const { pathname } = request.nextUrl
+  const isAuthRoute = pathname.startsWith('/login') || pathname.startsWith('/signup')
+
+  const redirectTo = (path: string) => {
     const url = request.nextUrl.clone()
-    url.pathname = '/login'
-    return NextResponse.redirect(url)
+    url.pathname = path
+    const response = NextResponse.redirect(url)
+    // Carry over any refreshed session cookies
+    supabaseResponse.cookies.getAll().forEach((cookie) => response.cookies.set(cookie))
+    return response
   }
 
-  if (user && isAuthRoute) {
-    const url = request.nextUrl.clone()
-    url.pathname = '/explore'
-    return NextResponse.redirect(url)
-  }
+  if (!isSignedIn && !isAuthRoute) return redirectTo('/login')
+  if (isSignedIn && (isAuthRoute || pathname === '/')) return redirectTo('/explore')
 
   return supabaseResponse
 }

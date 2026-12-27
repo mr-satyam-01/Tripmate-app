@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { MAX_INTERESTS, cleanInterests } from '@/lib/interests'
 import { createClient } from '@/lib/supabase/server'
 
 export type ProfileInput = {
@@ -29,10 +30,14 @@ export async function saveProfile(input: ProfileInput) {
     return { error: 'Not authenticated' }
   }
 
+  const interests = cleanInterests(input.interests)
+  if (interests.length > MAX_INTERESTS) return { error: `Pick ${MAX_INTERESTS} interests at most.` }
+
   // Only known profile fields are written, whatever the browser sends
   const profile = Object.fromEntries(
     FIELDS.filter((field) => input[field] !== undefined).map((field) => [field, input[field]]),
   )
+  profile.interests = interests
   // Onboarding sends no name, so it can only update the row created at sign-up
   const { error } = profile.name === undefined
     ? await supabase.from('users').update(profile).eq('id', user.id)

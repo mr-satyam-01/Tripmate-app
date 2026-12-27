@@ -1,3 +1,4 @@
+import { cleanInterests } from '@/lib/interests'
 import { isEligible, monthKey, moodOf, type Mood, type Trip, type Viewer } from '@/lib/trips'
 
 export type Filters = {
@@ -35,7 +36,9 @@ export const panelCount = (f: Filters) =>
 
 export function applyFilters(trips: Trip[], f: Filters, viewer: Viewer) {
   const place = f.location.trim().toLowerCase()
-  const wanted = f.interests.toLowerCase().split(',').map((s) => s.trim()).filter(Boolean)
+  // "hiking" also finds Trekking, and part of a word is enough
+  const typed = f.interests.split(',')
+  const wanted = [...new Set([...typed, ...cleanInterests(typed)].map((s) => s.trim().toLowerCase()).filter(Boolean))]
 
   return trips.filter((t) => {
     // People who have set a gender only see trips they can join
@@ -47,7 +50,7 @@ export function applyFilters(trips: Trip[], f: Filters, viewer: Viewer) {
     if (f.audience && t.gender_preference !== f.audience) return false
     if (f.gender === 'female' && t.users?.gender?.toLowerCase() !== 'female') return false
     if (f.verified && !t.users?.verified) return false
-    if (wanted.length && !wanted.some((w) => t.users?.interests?.some((i) => i.toLowerCase().includes(w)))) return false
+    if (wanted.length && !wanted.some((w) => cleanInterests(t.users?.interests).some((i) => i.toLowerCase().includes(w)))) return false
     return true
   })
 }

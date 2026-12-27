@@ -1,3 +1,5 @@
+import { cleanInterests, commonInterests } from './interests'
+
 export type Person = {
   id: string
   name: string | null
@@ -104,35 +106,26 @@ export function moodOf(destination: string, travelStyle?: string | null): Mood {
 
 /* ---------- Matching ---------- */
 
-const lower = (list: string[] | null | undefined) =>
-  (list ?? []).map((i) => i.trim().toLowerCase()).filter(Boolean)
+/** What the trip is matched on: its own interests plus the host's. */
+const tripInterests = (trip: Trip) =>
+  cleanInterests([...(trip.preferred_interests ?? []), ...(trip.users?.interests ?? [])])
 
-/** Interests the viewer shares with the trip or its host, in the viewer's own wording. */
-export function sharedInterests(trip: Trip, viewer: Viewer) {
-  const theirs = new Set([...lower(trip.preferred_interests), ...lower(trip.users?.interests)])
-  return (viewer.interests ?? []).filter((i) => theirs.has(i.trim().toLowerCase()))
-}
+export const sharedInterests = (trip: Trip, viewer: Viewer) =>
+  commonInterests(viewer.interests, tripInterests(trip))
 
+/** Out of 100: interests 60, budget 15, age 15, who can join 10. */
 export function matchScore(trip: Trip, viewer: Viewer) {
-  let score = 50
-
-  const wanted = lower(trip.preferred_interests)
-  const mine = new Set(lower(viewer.interests))
-  score += wanted.length && viewer.interests
-    ? (wanted.filter((i) => mine.has(i)).length / wanted.length) * 30
-    : 15
+  // Five interests in common is full marks, or all of them when the trip has fewer.
+  // With nothing to compare, the trip ranks level with one interest in common.
+  const theirs = tripInterests(trip).length
+  const comparable = theirs > 0 && !!viewer.interests?.length
+  let score = 60 * (comparable ? Math.min(1, sharedInterests(trip, viewer).length / Math.min(5, theirs)) : 0.2)
 
   if (trip.budget === viewer.budget_range) score += 15
+  if (!viewer.age || (viewer.age >= (trip.age_min ?? 0) && viewer.age <= (trip.age_max ?? 200))) score += 15
+  if (isEligible(trip, viewer.gender)) score += 10
 
-  if (!trip.gender_preference || trip.gender_preference === 'any') score += 15
-  else score += isEligible(trip, viewer.gender) ? 20 : -30
-
-  if (viewer.age) {
-    const inRange = viewer.age >= (trip.age_min ?? 0) && viewer.age <= (trip.age_max ?? 200)
-    score += inRange ? 15 : -20
-  }
-
-  return Math.round(Math.max(0, Math.min(100, score)))
+  return Math.round(score)
 }
 
 export function isEligible(trip: Pick<Trip, 'gender_preference'>, gender: string | null) {

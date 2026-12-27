@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { ArrowDown, BadgeCheck, MessageCircle } from 'lucide-react'
 import { Avatar } from '@/components/ui/Avatar'
 import { Scene } from '@/components/ui/Scene'
+import { listInterests } from '@/lib/interests'
 import {
   budgetLabel, formatDates, isEligible, moodOf, nights, sharedInterests,
   type RequestStatus, type Trip, type Viewer,
@@ -24,7 +25,7 @@ type Props = {
 /** Full screen in the phone feed, a regular grid card from tablet up. */
 export function TripCard({ trip, viewer, score, status, unread, ended, sending, onRequest, onNext }: Props) {
   const host = trip.users
-  const shared = sharedInterests(trip, viewer).slice(0, 3)
+  const shared = sharedInterests(trip, viewer)
   const capacity = trip.trip_type === 'duo' ? 2 : trip.max_members ?? 10
   const spotsLeft = Math.max(0, capacity - 1 - trip.duo_trip_requests.length)
   const chatHref = trip.trip_type === 'group' ? `/chat/group/${trip.id}` : '/chat'
@@ -71,7 +72,7 @@ export function TripCard({ trip, viewer, score, status, unread, ended, sending, 
 
         <ul className="mt-3 flex flex-wrap max-md:[@media(max-height:700px)]:max-h-7 max-md:[@media(max-height:700px)]:overflow-hidden gap-2 text-sm font-medium">
           {shared.length > 0 && (
-            <li className="rounded-full bg-marigold px-3 py-1 text-gray-900">You both like {shared.join(', ')}</li>
+            <li className="rounded-full bg-marigold px-3 py-1 text-gray-900">You both like {listInterests(shared)}</li>
           )}
           {trip.budget && <li className="rounded-full bg-gray-100 px-3 py-1 text-gray-700">{budgetLabel(trip.budget)}</li>}
           {spotsLeft > 0 && !ended && (

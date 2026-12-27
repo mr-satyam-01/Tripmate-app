@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { saveProfile } from '@/app/actions/profile'
 import { Avatar } from '@/components/ui/Avatar'
+import { InterestPicker } from '@/components/ui/InterestPicker'
+import { MAX_INTERESTS, cleanInterests } from '@/lib/interests'
 import { BUDGETS } from '@/lib/trips'
 
 export type ProfileValues = {
@@ -41,10 +43,13 @@ export function ProfileForm({ initial, short = false }: { initial?: ProfileValue
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [interests, setInterests] = useState(() => cleanInterests(initial?.interests))
   const [photo, setPhoto] = useState(initial?.profile_image_url ?? '')
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
+    if (!interests.length) return setError('Pick at least one interest so we can match you.')
+    if (interests.length > MAX_INTERESTS) return setError(`Pick ${MAX_INTERESTS} interests at most.`)
     const data = new FormData(e.currentTarget)
     const text = (key: string) => String(data.get(key) ?? '')
     setSaving(true)
@@ -54,7 +59,7 @@ export function ProfileForm({ initial, short = false }: { initial?: ProfileValue
         age: parseInt(text('age')),
         location: text('location').trim(),
         bio: text('bio'),
-        interests: text('interests').split(',').map((s) => s.trim()).filter(Boolean),
+        interests,
         budget_range: text('budget_range'),
         ...(short ? {} : {
           name: text('name'),
@@ -133,10 +138,12 @@ export function ProfileForm({ initial, short = false }: { initial?: ProfileValue
         <span className="field-label">About you</span>
         <textarea required name="bio" rows={4} defaultValue={initial?.bio ?? ''} className="field resize-none" placeholder="What are you like on a trip?" />
       </label>
-      <label className="block">
-        <span className="field-label">Interests, separated by commas</span>
-        <input required name="interests" type="text" defaultValue={initial?.interests?.join(', ') ?? ''} className="field" placeholder="Hiking, photography, food" />
-      </label>
+      <InterestPicker
+        label="Your interests"
+        hint={`Pick up to ${MAX_INTERESTS}. We use them to match you with trips and people.`}
+        value={interests}
+        onChange={setInterests}
+      />
       <div className={`grid gap-4 ${short ? '' : 'sm:grid-cols-3'}`}>
         <label className="block">
           <span className="field-label">Budget</span>

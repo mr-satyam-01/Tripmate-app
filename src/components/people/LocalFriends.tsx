@@ -3,9 +3,10 @@
 import { useState } from 'react'
 import { sendConnectionRequest } from '@/app/actions/connections'
 import { Avatar } from '@/components/ui/Avatar'
+import { cleanInterests, listInterests } from '@/lib/interests'
 import type { Person } from '@/lib/trips'
 
-export type Local = Pick<Person, 'id' | 'name' | 'bio' | 'interests' | 'profile_image_url'>
+export type Local = Pick<Person, 'id' | 'name' | 'bio' | 'interests' | 'profile_image_url'> & { shared: string[] }
 
 export function LocalFriends({ people }: { people: Local[] }) {
   const [state, setState] = useState<Record<string, 'sending' | 'sent' | 'failed'>>({})
@@ -27,8 +28,10 @@ export function LocalFriends({ people }: { people: Local[] }) {
               <h2 className="line-clamp-2 text-xl font-bold">{person.name || 'Traveller'}</h2>
             </div>
             {person.bio && <p className="mt-4 line-clamp-2 text-gray-700">{person.bio}</p>}
-            {!!person.interests?.length && (
-              <p className="mt-2 line-clamp-2 text-sm text-gray-500">Likes {person.interests.slice(0, 4).join(', ')}</p>
+            {person.shared.length > 0 ? (
+              <p className="mt-3 self-start rounded-2xl bg-marigold px-3 py-1 text-sm font-medium">You both like {listInterests(person.shared)}</p>
+            ) : !!person.interests?.length && (
+              <p className="mt-2 line-clamp-2 text-sm text-gray-500">Likes {listInterests(cleanInterests(person.interests), 4)}</p>
             )}
             <div className="mt-auto pt-5">
               <button

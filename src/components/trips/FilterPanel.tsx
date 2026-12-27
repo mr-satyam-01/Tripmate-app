@@ -71,7 +71,7 @@ export function FilterPanel({ filters, months, resultCount, onChange }: Props) {
             </div>
             <label className="block">
               <span className="field-label">Host&apos;s interests</span>
-              <input className="field" value={filters.interests} onChange={(e) => onChange({ interests: e.target.value })} placeholder="Hiking, food" />
+              <input className="field" value={filters.interests} onChange={(e) => onChange({ interests: e.target.value })} placeholder="Trekking, food" />
             </label>
             <label className="block">
               <span className="field-label">Who can join</span>

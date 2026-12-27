@@ -4,6 +4,7 @@ import { Avatar } from '@/components/ui/Avatar'
 import { Scene } from '@/components/ui/Scene'
 import { createClient } from '@/lib/supabase/server'
 import { requireUserId } from '@/lib/auth'
+import { cleanInterests } from '@/lib/interests'
 import { PERSON_COLUMNS, budgetLabel } from '@/lib/trips'
 
 // Returning within 30 seconds is instant. Actions that change this page clear it sooner.
@@ -58,7 +59,7 @@ export default async function ProfilePage() {
         <h2 className="mt-10 text-2xl font-bold">Interests</h2>
         {profile.interests?.length ? (
           <ul className="mt-3 flex flex-wrap gap-2">
-            {profile.interests.map((interest: string) => (
+            {cleanInterests(profile.interests).map((interest) => (
               <li key={interest} className="rounded-full bg-gray-100 px-4 py-2 font-medium text-gray-800">{interest}</li>
             ))}
           </ul>

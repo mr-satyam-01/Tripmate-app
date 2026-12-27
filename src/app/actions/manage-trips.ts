@@ -1,5 +1,6 @@
 'use server'
 
+import { MAX_INTERESTS, cleanInterests } from '@/lib/interests'
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import type { TripInput } from '@/components/trips/TripForm'
@@ -11,6 +12,12 @@ export async function updateTrip(tripId: string, isGroupTable: boolean, data: an
 
   if (!user) {
     return { error: 'Not authenticated' }
+  }
+
+  // Trips from the older table have no interests
+  if (data.preferred_interests) {
+    data = { ...data, preferred_interests: cleanInterests(data.preferred_interests) }
+    if (data.preferred_interests.length > MAX_INTERESTS) return { error: `Pick ${MAX_INTERESTS} interests at most.` }
   }
 
   // Find which table the trip is in
@@ -132,6 +139,9 @@ export async function createTrip(data: TripInput) {
     return { error: 'Not authenticated' }
   }
 
+  const interests = cleanInterests(data.preferred_interests)
+  if (interests.length > MAX_INTERESTS) return { error: `Pick ${MAX_INTERESTS} interests at most.` }
+
   const { error } = await supabase.from('trips').insert({
     user_id: user.id,
     destination: data.destination,
@@ -143,7 +153,7 @@ export async function createTrip(data: TripInput) {
     gender_preference: data.gender_preference,
     age_min: data.age_min,
     age_max: data.age_max,
-    preferred_interests: data.preferred_interests,
+    preferred_interests: interests,
     travel_style: data.travel_style,
     max_members: data.max_members,
   })

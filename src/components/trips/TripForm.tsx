@@ -3,7 +3,9 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Scene } from '@/components/ui/Scene'
+import { InterestPicker } from '@/components/ui/InterestPicker'
 import { createTrip, updateTrip } from '@/app/actions/manage-trips'
+import { MAX_INTERESTS, cleanInterests } from '@/lib/interests'
 import { BUDGETS, formatDates, moodOf } from '@/lib/trips'
 
 export type TripInput = {
@@ -34,6 +36,7 @@ export function TripForm({ initial = {}, tripId, acceptedCount = 0, isLegacy = f
   const router = useRouter()
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [interests, setInterests] = useState(() => cleanInterests(initial.preferred_interests))
   const [form, setForm] = useState({
     destination: initial.destination ?? '',
     start_date: initial.start_date ?? '',
@@ -44,7 +47,6 @@ export function TripForm({ initial = {}, tripId, acceptedCount = 0, isLegacy = f
     gender_preference: initial.gender_preference ?? 'any',
     age_min: String(initial.age_min ?? 18),
     age_max: String(initial.age_max ?? 99),
-    interests: (initial.preferred_interests ?? []).join(', '),
     travel_style: initial.travel_style ?? 'flexible',
     max_members: String(initial.trip_type === 'group' ? initial.max_members ?? 4 : 4),
   })
@@ -66,6 +68,8 @@ export function TripForm({ initial = {}, tripId, acceptedCount = 0, isLegacy = f
       return setError(`You already have ${acceptedCount + 1} people going, including you. Pick a bigger group size.`)
     }
 
+    if (interests.length > MAX_INTERESTS) return setError(`Pick ${MAX_INTERESTS} interests at most.`)
+
     const basics = {
       destination: form.destination,
       start_date: form.start_date,
@@ -80,7 +84,7 @@ export function TripForm({ initial = {}, tripId, acceptedCount = 0, isLegacy = f
       trip_type: form.trip_type as 'duo' | 'group',
       age_min: +form.age_min,
       age_max: +form.age_max,
-      preferred_interests: form.interests.split(',').map((s) => s.trim()).filter(Boolean),
+      preferred_interests: interests,
       travel_style: form.travel_style,
     }
 
@@ -206,10 +210,12 @@ export function TripForm({ initial = {}, tripId, acceptedCount = 0, isLegacy = f
                 <input required type="number" min="18" max="99" className="field" {...bind('age_max')} />
               </label>
             </div>
-            <label className="block">
-              <span className="field-label">Shared interests (optional)</span>
-              <input type="text" className="field" placeholder="Photography, food, hiking" {...bind('interests')} />
-            </label>
+            <InterestPicker
+              label="Interests for this trip"
+              hint={`Optional, up to ${MAX_INTERESTS}. We match people on these as well as the interests on your profile.`}
+              value={interests}
+              onChange={setInterests}
+            />
           </>
         )}
 
